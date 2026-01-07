@@ -32,6 +32,7 @@ import {
 } from "@ant-design/icons";
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import deferralService from '../../service/localDeferralService';
 
 // Extend dayjs
 dayjs.extend(relativeTime);
@@ -55,7 +56,6 @@ const Deferrals = ({ userId }) => {
   const [selectedDeferral, setSelectedDeferral] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [filters, setFilters] = useState({
-    priority: 'all',
     search: '',
     dateRange: null
   });
@@ -65,154 +65,14 @@ const Deferrals = ({ userId }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [creatorComment, setCreatorComment] = useState("");
 
-  // Mock API integration - replace with actual API call
-  const mockDeferralsData = [
-    {
-      _id: "1",
-      dclNo: "DCL-2024-001",
-      customerNumber: "CUST001",
-      customerName: "Tech Innovations Ltd",
-      documentName: "Business Registration Certificate",
-      deferralReason: "Client traveling, will provide next week",
-      rmComments: "Client promised to provide upon return",
-      expiryDate: "2024-12-31T00:00:00.000Z",
-      requestedDate: "2024-01-15T10:30:00.000Z",
-      status: "deferral_pending_creator_review",
-      loanType: "Business Loan",
-      loanAmount: "KES 5,000,000",
-      assignedRM: { 
-        name: "John Doe", 
-        id: "RM001",
-        email: "john.doe@ncbabank.com"
-      },
-      priority: "high",
-      slaStatus: "normal",
-      daysRemaining: 14,
-      createdAt: "2024-01-15T10:30:00.000Z",
-      documents: [
-        { name: "Business Reg", status: "pending" },
-        { name: "Bank Statements", status: "uploaded" }
-      ]
-    },
-    {
-      _id: "2",
-      dclNo: "DCL-2024-002",
-      customerNumber: "CUST002",
-      customerName: "Jane Mwangi",
-      documentName: "Latest Bank Statements",
-      deferralReason: "Bank system down, cannot access statements",
-      rmComments: "Bank IT issue, expecting resolution in 2 days",
-      expiryDate: "2024-12-15T00:00:00.000Z",
-      requestedDate: "2024-01-14T14:20:00.000Z",
-      status: "deferral_pending_creator_review",
-      loanType: "Personal Loan",
-      loanAmount: "KES 500,000",
-      assignedRM: { 
-        name: "Jane Smith", 
-        id: "RM002",
-        email: "jane.smith@ncbabank.com"
-      },
-      priority: "medium",
-      slaStatus: "warning",
-      daysRemaining: 3,
-      createdAt: "2024-01-14T14:20:00.000Z",
-      documents: [
-        { name: "ID Copy", status: "uploaded" },
-        { name: "Payslip", status: "pending" }
-      ]
-    },
-    {
-      _id: "3",
-      dclNo: "DCL-2024-003",
-      customerNumber: "CUST003",
-      customerName: "Robert Kamau Enterprises",
-      documentName: "Tax Compliance Certificate",
-      deferralReason: "KRA portal maintenance",
-      rmComments: "Government portal issue",
-      expiryDate: "2024-12-20T00:00:00.000Z",
-      requestedDate: "2024-01-13T09:15:00.000Z",
-      status: "deferral_pending_creator_review",
-      loanType: "Mortgage",
-      loanAmount: "KES 15,000,000",
-      assignedRM: { 
-        name: "Robert Johnson", 
-        id: "RM003",
-        email: "robert.j@ncbabank.com"
-      },
-      priority: "critical",
-      slaStatus: "critical",
-      daysRemaining: -1,
-      createdAt: "2024-01-13T09:15:00.000Z",
-      documents: [
-        { name: "Title Deed", status: "uploaded" },
-        { name: "Valuation Report", status: "pending" }
-      ]
-    },
-    {
-      _id: "4",
-      dclNo: "DCL-2024-004",
-      customerNumber: "CUST004",
-      customerName: "Green Farms Cooperative",
-      documentName: "Audited Financial Statements",
-      deferralReason: "Auditor unavailable due to illness",
-      rmComments: "Auditor will return next week",
-      expiryDate: "2024-12-25T00:00:00.000Z",
-      requestedDate: "2024-01-12T11:45:00.000Z",
-      status: "deferral_pending_creator_review",
-      loanType: "Agricultural Loan",
-      loanAmount: "KES 8,000,000",
-      assignedRM: { 
-        name: "Sarah Williams", 
-        id: "RM004",
-        email: "sarah.w@ncbabank.com"
-      },
-      priority: "medium",
-      slaStatus: "normal",
-      daysRemaining: 20,
-      createdAt: "2024-01-12T11:45:00.000Z",
-      documents: [
-        { name: "Land Title", status: "uploaded" },
-        { name: "Business Plan", status: "uploaded" }
-      ]
-    },
-    {
-      _id: "5",
-      dclNo: "DCL-2024-005",
-      customerNumber: "CUST005",
-      customerName: "Smart Solutions Ltd",
-      documentName: "VAT Compliance Certificate",
-      deferralReason: "Awaiting KRA clearance",
-      rmComments: "Processing at KRA headquarters",
-      expiryDate: "2024-12-10T00:00:00.000Z",
-      requestedDate: "2024-01-11T16:20:00.000Z",
-      status: "deferral_pending_creator_review",
-      loanType: "Equipment Financing",
-      loanAmount: "KES 12,000,000",
-      assignedRM: { 
-        name: "Michael Brown", 
-        id: "RM005",
-        email: "michael.b@ncbabank.com"
-      },
-      priority: "low",
-      slaStatus: "normal",
-      daysRemaining: 15,
-      createdAt: "2024-01-11T16:20:00.000Z",
-      documents: [
-        { name: "Invoice", status: "pending" },
-        { name: "Quotation", status: "uploaded" }
-      ]
-    }
-  ];
-
-  // Simulate API call
+  // Deferrals are sourced from local deferral service (localStorage) for dev
   const fetchDeferrals = async () => {
     setLoading(true);
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 800));
-      // In real implementation, replace with:
-      // const response = await useGetDeferralsQuery(); // or specific deferrals API
-      return mockDeferralsData;
+      // Simulate small delay to mimic API
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const items = deferralService.getDeferrals() || [];
+      return items;
     } catch (error) {
       console.error("Error fetching deferrals:", error);
       return [];
@@ -232,8 +92,8 @@ const Deferrals = ({ userId }) => {
 
   const loadDeferrals = async () => {
     const data = await fetchDeferrals();
-    // Filter to show only deferrals pending creator review
-    const pendingReviewData = data.filter(d => d.status === "deferral_pending_creator_review");
+    // Filter to show deferrals pending creator review OR newly requested by RM
+    const pendingReviewData = data.filter(d => d.status === "deferral_pending_creator_review" || d.status === "deferral_requested");
     setDeferrals(pendingReviewData);
     setFilteredDeferrals(pendingReviewData);
   };
@@ -246,17 +106,14 @@ const Deferrals = ({ userId }) => {
   const applyFilters = () => {
     let filtered = [...deferrals];
 
-    // Apply priority filter
-    if (filters.priority !== 'all') {
-      filtered = filtered.filter(d => d.priority === filters.priority);
-    }
+
 
     // Apply search filter - ONLY customer number and DCL No
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       filtered = filtered.filter(d => 
         d.customerNumber.toLowerCase().includes(searchLower) ||
-        d.dclNo.toLowerCase().includes(searchLower)
+        (d.dclNo || d.deferralNumber || '').toLowerCase().includes(searchLower)
       );
     }
 
@@ -336,9 +193,9 @@ const Deferrals = ({ userId }) => {
   // Export functionality
   const exportDeferrals = () => {
     const csvContent = "data:text/csv;charset=utf-8," + 
-      "Customer No,Customer Name,DCL No,Document,Loan Type,Expiry Date,RM,Priority,Days Remaining\n" +
+      "Customer No,Customer Name,Deferral No,Document,Loan Type,Expiry Date,RM,Priority,Days Remaining\n" +
       filteredDeferrals.map(d => 
-        `${d.customerNumber},"${d.customerName}",${d.dclNo},"${d.documentName}",${d.loanType},${dayjs(d.expiryDate).format('DD/MM/YYYY')},${d.assignedRM.name},${d.priority},${d.daysRemaining}`
+        `${d.customerNumber},"${d.customerName}",${d.deferralNumber},"${d.documentName}",${d.loanType},${dayjs(d.expiryDate).format('DD/MM/YYYY')},${d.assignedRM.name},${d.priority},${d.daysRemaining}`
       ).join("\n");
     
     const encodedUri = encodeURI(csvContent);
@@ -408,13 +265,13 @@ const Deferrals = ({ userId }) => {
   // Enhanced columns with deferral-specific data INCLUDING CUSTOMER NAME
   const columns = [
     { 
-      title: "DCL No", 
-      dataIndex: "dclNo", 
+      title: "Deferral No", 
+      dataIndex: "deferralNumber", 
       width: 180, 
-      render: (text) => (
+      render: (text, record) => (
         <div style={{ fontWeight: "bold", color: PRIMARY_BLUE, display: "flex", alignItems: "center", gap: 8 }}>
           <FileTextOutlined style={{ color: SECONDARY_PURPLE }} />
-          {text}
+          {record.deferralNumber}
         </div>
       )
     },
@@ -540,37 +397,6 @@ const Deferrals = ({ userId }) => {
       ) 
     },
     { 
-      title: "Priority", 
-      dataIndex: "priority", 
-      width: 100,
-      render: (priority) => {
-        const priorityConfig = {
-          low: { color: SUCCESS_GREEN, label: "Low" },
-          medium: { color: WARNING_ORANGE, label: "Medium" },
-          high: { color: ERROR_RED, label: "High" },
-          critical: { color: "#8B0000", label: "Critical" }
-        };
-        
-        const config = priorityConfig[priority] || priorityConfig.medium;
-        
-        return (
-          <Tag 
-            color={config.color}
-            style={{ 
-              fontWeight: "bold",
-              border: "none",
-              color: "white",
-              width: "100%",
-              textAlign: "center",
-              fontSize: 11
-            }}
-          >
-            {config.label}
-          </Tag>
-        );
-      }
-    },
-    { 
       title: "Status", 
       dataIndex: "status", 
       width: 120, 
@@ -601,30 +427,14 @@ const Deferrals = ({ userId }) => {
       size="small"
     >
       <Row gutter={[16, 16]} align="middle">
-        <Col xs={24} sm={12} md={8}>
+        <Col xs={24} sm={12} md={10}>
           <Input
-            placeholder="Search by customer number or DCL No..."
+            placeholder="Search by customer number or Deferral No..."
             prefix={<SearchOutlined />}
             value={filters.search}
             onChange={(e) => setFilters({...filters, search: e.target.value})}
             allowClear
           />
-        </Col>
-        
-        <Col xs={24} sm={12} md={6}>
-          <Select
-            style={{ width: '100%' }}
-            placeholder="Priority"
-            value={filters.priority}
-            onChange={(value) => setFilters({...filters, priority: value})}
-            allowClear
-          >
-            <Option value="all">All Priorities</Option>
-            <Option value="critical">Critical</Option>
-            <Option value="high">High</Option>
-            <Option value="medium">Medium</Option>
-            <Option value="low">Low</Option>
-          </Select>
         </Col>
         
         <Col xs={24} sm={12} md={8}>
@@ -640,7 +450,6 @@ const Deferrals = ({ userId }) => {
         <Col xs={24} sm={12} md={2}>
           <Button 
             onClick={() => setFilters({
-              priority: 'all',
               search: '',
               dateRange: null
             })}
@@ -733,7 +542,7 @@ const Deferrals = ({ userId }) => {
             <div>
               <p style={{ fontSize: 16, marginBottom: 8 }}>No pending deferrals found</p>
               <p style={{ color: "#999" }}>
-                {filters.search || filters.priority !== 'all' 
+                {filters.search 
                   ? 'Try changing your filters' 
                   : 'All deferral requests have been processed'}
               </p>

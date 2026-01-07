@@ -132,8 +132,7 @@ import MainLayout from "./components/creator/COLayout";
 import CheckerLayout from "./components/checker/CheckerLayout";
 import AdminLayout from "./components/admin/AdminLayout";
 import RmLayout from "./components/rm/RmLayout";
-import ApproverLayout from "./components/approver/ApproverLayout"; // Add this import
-
+import ApproverReviewPage from "./pages/approver/Approver";
 // Styles
 import "./App.css";
 
@@ -190,12 +189,21 @@ const App = () => {
         }
       />
 
+      {/* Public approver review routes (accessible without login) */}
+      <Route path="/public/approver/review/:deferralId" element={<ApproverReviewPage />} />
+      {/* Redirect legacy/non-public review links to the public review page to ensure email links work without login */}
+      <Route path="/approver/review/:deferralId" element={<Navigate to="/public/approver/review/:deferralId" replace />} />
+
       {/* APPROVER ROUTES - NEW ADDITION */}
+      {/* Protected approver area — placeholder since `ApproverLayout` was removed */}
       <Route
         path="/approver/*"
         element={
           <ProtectedRoute>
-            <ApproverLayout userId={userId} />
+            <div style={{ padding: 24 }}>
+              <h3 style={{ margin: 0 }}>Approver area (coming soon)</h3>
+              <p style={{ marginTop: 8 }}>Use the public review link to view specific deferrals.</p>
+            </div>
           </ProtectedRoute>
         }
       />

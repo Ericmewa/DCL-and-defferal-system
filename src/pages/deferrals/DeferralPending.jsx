@@ -44,6 +44,7 @@ import {
   EyeOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
+import deferralService from '../../service/localDeferralService';
 
 // Theme Colors (same as other queues)
 const PRIMARY_BLUE = "#164679";
@@ -58,255 +59,8 @@ const WARNING_ORANGE = "#faad14";
 const { Text, Title } = Typography;
 const { TextArea } = AntdInput;
 
-// MOCK DATA for RM's Pending Deferrals
-const MOCK_RM_PENDING_DEFERRALS = [
-  {
-    _id: "1",
-    deferralNumber: "DEF-2024-001",
-    dclNo: "DCL-2024-015",
-    customerNumber: "CUST001",
-    customerName: "Javan Dave",
-    businessName: "JAVAN DAVE AND SONS",
-    loanType: "Mortgage DCL",
-    deferralTitle: "Bank Statements",
-    documentType: "Financial Statements",
-    deferralType: "New",
-    status: "deferral_requested",
-    daysSought: 30,
-    requestedExpiry: "2025-02-05T23:59:59Z",
-    originalDueDate: "2025-01-05T23:59:59Z",
-    currentApprover: { _id: "creator1", name: "Diana Jebet", email: "diana.j@ncba.co.ke" },
-    rmReason: "Customer awaiting CBE clearance and bank statement generation for Q4 2024. The statements are expected to be available by end of month after the quarterly audit completion.",
-    createdAt: "2025-01-05T09:30:00Z",
-    updatedAt: "2025-01-05T09:30:00Z",
-    slaExpiry: "2025-01-12T23:59:59Z",
-    canEdit: true,
-    canWithdraw: true,
-    attachments: [
-      { id: "att1", name: "customer_email.pdf", size: "2.4 MB", type: "pdf", uploadDate: "2025-01-05T09:45:00Z" }
-    ],
-    history: [
-      { 
-        action: "Requested", 
-        user: "Sarah Johnson (RM)",
-        date: "2025-01-05T09:30:00Z", 
-        notes: "Deferral request submitted",
-        comment: "Customer awaiting CBE clearance and bank statement generation for Q4 2024. The statements are expected to be available by end of month after the quarterly audit completion.",
-        userRole: "RM"
-      },
-      { 
-        action: "Assigned", 
-        user: "System", 
-        date: "2025-01-05T09:35:00Z", 
-        notes: "Assigned to Diana Jebet (Deferral Management Team)",
-        userRole: "System"
-      },
-      { 
-        action: "Under Review", 
-        user: "Diana Jebet (Deferral Management Team)", 
-        date: "2025-01-06T10:15:00Z", 
-        notes: "Request under review. Additional documentation may be required.",
-        comment: "Request received. Need to verify CBE clearance timeline with customer. Please provide expected completion date.",
-        userRole: "Deferral Management"
-      }
-    ]
-  },
-  {
-    _id: "2",
-    deferralNumber: "DEF-2024-002",
-    dclNo: "DCL-2024-028",
-    customerNumber: "CUST002",
-    customerName: "Diana Mwangi",
-    businessName: "DIANA MWANGI AND DAUGHTERS",
-    loanType: "Buy & Build",
-    deferralTitle: "CR12 Certificate",
-    documentType: "Registration Documents",
-    deferralType: "Extension",
-    status: "deferral_requested",
-    daysSought: 15,
-    requestedExpiry: "2025-02-05T23:59:59Z",
-    originalDueDate: "2025-01-20T23:59:59Z",
-    currentApprover: { _id: "creator4", name: "Raphael Eric", email: "raphael.e@ncba.co.ke" },
-    rmReason: "CRB office experiencing delays in processing due to system upgrades. The office has indicated a 2-week delay in certificate issuance.",
-    createdAt: "2025-01-11T14:20:00Z",
-    updatedAt: "2025-01-11T14:20:00Z",
-    slaExpiry: "2025-01-18T23:59:59Z",
-    canEdit: true,
-    canWithdraw: true,
-    attachments: [
-      { id: "att1", name: "crb_acknowledgement.pdf", size: "1.8 MB", type: "pdf", uploadDate: "2025-01-11T14:25:00Z" },
-      { id: "att2", name: "application_form.jpg", size: "850 KB", type: "image", uploadDate: "2025-01-11T14:30:00Z" }
-    ],
-    history: [
-      { 
-        action: "Requested", 
-        user: "Sarah Johnson (RM)",
-        date: "2025-01-11T14:20:00Z", 
-        notes: "Deferral request submitted",
-        comment: "CRB office experiencing delays in processing due to system upgrades. The office has indicated a 2-week delay in certificate issuance.",
-        userRole: "RM"
-      },
-      { 
-        action: "Assigned", 
-        user: "System", 
-        date: "2025-01-11T14:22:00Z", 
-        notes: "Assigned to Raphael Eric (Deferral Management Team)",
-        userRole: "System"
-      },
-      { 
-        action: "Additional Info Requested", 
-        user: "Raphael Eric (Deferral Management Team)", 
-        date: "2025-01-12T09:45:00Z", 
-        notes: "Requested additional information from CRB",
-        comment: "Need official communication from CRB regarding the system upgrade delay. Please provide written confirmation if available.",
-        userRole: "Deferral Management"
-      }
-    ]
-  },
-  {
-    _id: "3",
-    deferralNumber: "DEF-2024-003",
-    dclNo: "DCL-2024-042",
-    customerNumber: "CUST003",
-    customerName: "Lucy Nyambura",
-    businessName: "LUCY NYAMBURA AND SONS",
-    loanType: "Construction Loan",
-    deferralTitle: "Lease Agreement",
-    documentType: "Legal Documents",
-    deferralType: "New",
-    status: "deferral_approved",
-    daysSought: 45,
-    requestedExpiry: "2025-03-05T23:59:59Z",
-    originalDueDate: "2025-01-20T23:59:59Z",
-    currentApprover: { _id: "creator6", name: "Titus Munene", email: "titus.m@ncba.co.ke" },
-    rmReason: "Landlord traveling overseas, agreement pending signature upon return. The landlord will be back on February 15th.",
-    createdAt: "2025-01-20T11:15:00Z",
-    updatedAt: "2025-01-21T10:30:00Z",
-    approvedDate: "2025-01-21T10:30:00Z",
-    canEdit: false,
-    canWithdraw: false,
-    canUpload: true,
-    attachments: [
-      { id: "att1", name: "landlord_email.pdf", size: "1.2 MB", type: "pdf", uploadDate: "2025-01-20T11:30:00Z" },
-      { id: "att2", name: "travel_itinerary.docx", size: "550 KB", type: "word", uploadDate: "2025-01-20T11:45:00Z" }
-    ],
-    history: [
-      { 
-        action: "Requested", 
-        user: "Sarah Johnson (RM)",
-        date: "2025-01-20T11:15:00Z", 
-        notes: "Deferral request submitted",
-        comment: "Landlord traveling overseas, agreement pending signature upon return. The landlord will be back on February 15th.",
-        userRole: "RM"
-      },
-      { 
-        action: "Assigned", 
-        user: "System", 
-        date: "2025-01-20T11:18:00Z", 
-        notes: "Assigned to Titus Munene (Deferral Management Team)",
-        userRole: "System"
-      },
-      { 
-        action: "Under Review", 
-        user: "Titus Munene (Deferral Management Team)", 
-        date: "2025-01-20T15:30:00Z", 
-        notes: "Reviewing travel documentation",
-        comment: "Travel itinerary verified. Need to confirm landlord's return date matches the requested extension period.",
-        userRole: "Deferral Management"
-      },
-      { 
-        action: "Approved", 
-        user: "Titus Munene (Deferral Management Team)", 
-        date: "2025-01-21T10:30:00Z", 
-        notes: "Deferral approved with comments",
-        comment: "Approved. Please ensure document is submitted before expiry date. Note that further extensions may not be granted.",
-        userRole: "Deferral Management"
-      }
-    ]
-  },
-  {
-    _id: "4",
-    deferralNumber: "DEF-2024-004",
-    dclNo: "DCL-2024-055",
-    customerNumber: "CUST004",
-    customerName: "John Kamau",
-    businessName: "KAMAU ENTERPRISES LTD",
-    loanType: "Secured Loan DCL",
-    deferralTitle: "Title Deed",
-    documentType: "Legal Documents",
-    deferralType: "New",
-    status: "deferral_requested",
-    daysSought: 20,
-    requestedExpiry: "2025-02-15T23:59:59Z",
-    originalDueDate: "2025-01-25T23:59:59Z",
-    currentApprover: { _id: "creator2", name: "Diana Jebet", email: "diana.j@ncba.co.ke" },
-    rmReason: "Title deed currently at lands office for registration. Process expected to take 3 weeks.",
-    createdAt: "2025-01-15T10:30:00Z",
-    updatedAt: "2025-01-15T10:30:00Z",
-    slaExpiry: "2025-01-22T23:59:59Z",
-    canEdit: true,
-    canWithdraw: true,
-    attachments: [
-      { id: "att1", name: "lands_receipt.pdf", size: "1.5 MB", type: "pdf", uploadDate: "2025-01-15T10:40:00Z" }
-    ],
-    history: [
-      { 
-        action: "Requested", 
-        user: "Sarah Johnson (RM)",
-        date: "2025-01-15T10:30:00Z", 
-        notes: "Deferral request submitted",
-        comment: "Title deed currently at lands office for registration. Process expected to take 3 weeks.",
-        userRole: "RM"
-      }
-    ]
-  },
-  {
-    _id: "5",
-    deferralNumber: "DEF-2024-005",
-    dclNo: "DCL-2024-063",
-    customerNumber: "CUST005",
-    customerName: "Mary Wanjiku",
-    businessName: "MWANIKI TRADERS",
-    loanType: "Stock Loan DCL",
-    deferralTitle: "Stock Valuation Report",
-    documentType: "Financial Statements",
-    deferralType: "Extension",
-    status: "deferral_approved",
-    daysSought: 30,
-    requestedExpiry: "2025-02-28T23:59:59Z",
-    originalDueDate: "2025-01-28T23:59:59Z",
-    currentApprover: { _id: "creator5", name: "Raphael Eric", email: "raphael.e@ncba.co.ke" },
-    rmReason: "Valuer unavailable due to medical leave. Alternative valuer has been assigned.",
-    createdAt: "2025-01-18T14:45:00Z",
-    updatedAt: "2025-01-19T11:20:00Z",
-    approvedDate: "2025-01-19T11:20:00Z",
-    canEdit: false,
-    canWithdraw: false,
-    canUpload: true,
-    attachments: [
-      { id: "att1", name: "valuer_medical_leave.pdf", size: "1.1 MB", type: "pdf", uploadDate: "2025-01-18T14:55:00Z" },
-      { id: "att2", name: "new_valuer_assignment.docx", size: "680 KB", type: "word", uploadDate: "2025-01-18T15:10:00Z" }
-    ],
-    history: [
-      { 
-        action: "Requested", 
-        user: "Sarah Johnson (RM)",
-        date: "2025-01-18T14:45:00Z", 
-        notes: "Deferral request submitted",
-        comment: "Valuer unavailable due to medical leave. Alternative valuer has been assigned.",
-        userRole: "RM"
-      },
-      { 
-        action: "Approved", 
-        user: "Raphael Eric (Deferral Management Team)", 
-        date: "2025-01-19T11:20:00Z", 
-        notes: "Deferral approved",
-        comment: "Approved due to unforeseen circumstances. Please ensure valuation report is submitted before new deadline.",
-        userRole: "Deferral Management"
-      }
-    ]
-  }
-];
+// Deferrals now sourced from the local deferral service (localStorage)
+// No hard-coded mock data here anymore.
 
 // Custom CSS for modal styling
 const customStyles = `
@@ -860,14 +614,18 @@ const DeferralPending = ({ userId = "rm_current" }) => {
   // Filters
   const [searchText, setSearchText] = useState("");
 
-  // Load data
+  // Load data from local deferral service (localStorage)
   useEffect(() => {
     setLoading(true);
-    
-    setTimeout(() => {
-      setMockData(MOCK_RM_PENDING_DEFERRALS);
+    try {
+      const items = deferralService.getDeferrals() || [];
+      setMockData(items);
+    } catch (err) {
+      console.error('Error loading deferrals:', err);
+      setMockData([]);
+    } finally {
       setLoading(false);
-    }, 300);
+    }
   }, []);
 
   // Filter data - RM sees their own deferrals (both requested and approved)
@@ -1199,7 +957,7 @@ const DeferralPending = ({ userId = "rm_current" }) => {
           boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
           borderLeft: `4px solid ${ACCENT_LIME}`
         }}
-        bodyStyle={{ padding: 16 }}
+        styles={{ body: { padding: 16 } }}
       >
         <Row justify="space-between" align="middle">
           <Col>
